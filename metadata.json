@@ -1,0 +1,6 @@
+{
+  "name": "KortMetrik — Pelacak Latihan Badminton",
+  "description": "Aplikasi latihan badminton pribadi dengan pelacak durasi sesi, statistik performa fisik, jadwal rutin, grafik kemajuan bulanan, pengingat harian, sinkronisasi wearable, komunitas pemain, dan sistem lencana pencapaian.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

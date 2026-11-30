@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTrainingCategory(cat) {
+      return cat in ['Footwork', 'Kelincahan & Fisik', 'Drilling Pukulan', 'Sparring Match', 'Pendinginan & Mobilitas'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'photoUrl', 'playingLevel',
+        'monthlyTargetMinutes', 'weeklyTargetSessions',
+        'reminderEnabled', 'reminderTime',
+        'wearableProvider', 'wearableDeviceName', 'lastWearableSyncAt',
+        'unlockedBadgeIds', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'photoUrl', 'playingLevel',
+        'monthlyTargetMinutes', 'weeklyTargetSessions',
+        'reminderEnabled', 'reminderTime',
+        'wearableProvider', 'wearableDeviceName', 'lastWearableSyncAt',
+        'unlockedBadgeIds', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+      && data.photoUrl is string && data.photoUrl.size() <= 300
+      && data.playingLevel in ['Pemula', 'Menengah', 'Kompetitif', 'Atlet Klub']
+      && data.monthlyTargetMinutes is number && data.monthlyTargetMinutes >= 60 && data.monthlyTargetMinutes <= 10000
+      && data.weeklyTargetSessions is number && data.weeklyTargetSessions >= 1 && data.weeklyTargetSessions <= 21
+      && data.reminderEnabled is bool
+      && data.reminderTime is string && data.reminderTime.size() == 5 && data.reminderTime.matches('^[0-2][0-9]:[0-5][0-9]$')
+      && data.wearableProvider in ['Tidak Terhubung', 'Web Bluetooth HR', 'Garmin Connect', 'Apple Health', 'Strava', 'Fitbit']
+      && data.wearableDeviceName is string && data.wearableDeviceName.size() <= 80
+      && data.lastWearableSyncAt is string && data.lastWearableSyncAt.size() <= 40
+      && data.unlockedBadgeIds is list && data.unlockedBadgeIds.size() <= 20
+      && (data.unlockedBadgeIds.size() == 0 || (data.unlockedBadgeIds[0] is string && data.unlockedBadgeIds[0].size() <= 40))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTrainingSession(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'category', 'date',
+        'durationMinutes', 'setsCompleted', 'smashCount', 'footworkDrillsCompleted',
+        'caloriesBurned', 'avgHeartRate', 'maxHeartRate',
+        'smashSpeedKmh', 'footworkScore', 'rallyAccuracyPct', 'rpeIntensity',
+        'wearableSource', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'category', 'date',
+        'durationMinutes', 'setsCompleted', 'smashCount', 'footworkDrillsCompleted',
+        'caloriesBurned', 'avgHeartRate', 'maxHeartRate',
+        'smashSpeedKmh', 'footworkScore', 'rallyAccuracyPct', 'rpeIntensity',
+        'wearableSource', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+      && data.category is string && isValidTrainingCategory(data.category)
+      && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 480
+      && data.setsCompleted is number && data.setsCompleted >= 0 && data.setsCompleted <= 100
+      && data.smashCount is number && data.smashCount >= 0 && data.smashCount <= 2000
+      && data.footworkDrillsCompleted is number && data.footworkDrillsCompleted >= 0 && data.footworkDrillsCompleted <= 500
+      && data.caloriesBurned is number && data.caloriesBurned >= 0 && data.caloriesBurned <= 5000
+      && data.avgHeartRate is number && data.avgHeartRate >= 40 && data.avgHeartRate <= 230
+      && data.maxHeartRate is number && data.maxHeartRate >= 40 && data.maxHeartRate <= 240
+      && data.smashSpeedKmh is number && data.smashSpeedKmh >= 0 && data.smashSpeedKmh <= 450
+      && data.footworkScore is number && data.footworkScore >= 0 && data.footworkScore <= 100
+      && data.rallyAccuracyPct is number && data.rallyAccuracyPct >= 0 && data.rallyAccuracyPct <= 100
+      && data.rpeIntensity is number && data.rpeIntensity >= 1 && data.rpeIntensity <= 10
+      && data.wearableSource is string && data.wearableSource.size() >= 1 && data.wearableSource.size() <= 60
+      && data.notes is string && data.notes.size() <= 500
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRoutine(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'dayOfWeek', 'startTime',
+        'targetDurationMinutes', 'targetSets', 'reminderMinutesBefore',
+        'focusArea', 'isActive', 'lastCompletedDate',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'dayOfWeek', 'startTime',
+        'targetDurationMinutes', 'targetSets', 'reminderMinutesBefore',
+        'focusArea', 'isActive', 'lastCompletedDate',
+        'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+      && data.dayOfWeek in ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
+      && data.startTime is string && data.startTime.size() == 5 && data.startTime.matches('^[0-2][0-9]:[0-5][0-9]$')
+      && data.targetDurationMinutes is number && data.targetDurationMinutes >= 5 && data.targetDurationMinutes <= 300
+      && data.targetSets is number && data.targetSets >= 1 && data.targetSets <= 50
+      && data.reminderMinutesBefore is number && data.reminderMinutesBefore >= 0 && data.reminderMinutesBefore <= 180
+      && data.focusArea is string && isValidTrainingCategory(data.focusArea)
+      && data.isActive is bool
+      && data.lastCompletedDate is string && (data.lastCompletedDate.size() == 0 || (data.lastCompletedDate.size() == 10 && data.lastCompletedDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll([
+        'authorId', 'authorName', 'authorAvatar', 'authorLevel', 'visibility',
+        'sessionTitle', 'caption', 'durationMinutes', 'avgHeartRate',
+        'smashSpeedKmh', 'badgeEarned', 'kudosCount', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'authorName', 'authorAvatar', 'authorLevel', 'visibility',
+        'sessionTitle', 'caption', 'durationMinutes', 'avgHeartRate',
+        'smashSpeedKmh', 'badgeEarned', 'kudosCount', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && isValidId(data.authorId)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+      && data.authorAvatar is string && data.authorAvatar.size() <= 300
+      && data.authorLevel is string && data.authorLevel.size() >= 1 && data.authorLevel.size() <= 40
+      && data.visibility == 'public'
+      && data.sessionTitle is string && data.sessionTitle.size() >= 1 && data.sessionTitle.size() <= 100
+      && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 400
+      && data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 480
+      && data.avgHeartRate is number && data.avgHeartRate >= 0 && data.avgHeartRate <= 230
+      && data.smashSpeedKmh is number && data.smashSpeedKmh >= 0 && data.smashSpeedKmh <= 450
+      && data.badgeEarned is string && data.badgeEarned.size() <= 60
+      && data.kudosCount is number && data.kudosCount >= 0 && data.kudosCount <= 100000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidKudos(data, kudosUserId) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && data.userId is string && data.userId == kudosUserId && isValidId(data.userId)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoUrl', 'playingLevel',
+          'monthlyTargetMinutes', 'weeklyTargetSessions',
+          'reminderEnabled', 'reminderTime',
+          'wearableProvider', 'wearableDeviceName', 'lastWearableSyncAt',
+          'unlockedBadgeIds', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /trainingSessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(sessionId)
+        && isValidTrainingSession(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(sessionId)
+        && isValidTrainingSession(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'date', 'durationMinutes', 'setsCompleted',
+          'smashCount', 'footworkDrillsCompleted', 'caloriesBurned',
+          'avgHeartRate', 'maxHeartRate', 'smashSpeedKmh', 'footworkScore',
+          'rallyAccuracyPct', 'rpeIntensity', 'wearableSource', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(sessionId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /routines/{routineId} {
+      allow get: if isValidId(routineId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(routineId)
+        && isValidRoutine(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(routineId)
+        && isValidRoutine(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'dayOfWeek', 'startTime', 'targetDurationMinutes',
+          'targetSets', 'reminderMinutesBefore', 'focusArea',
+          'isActive', 'lastCompletedDate', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(routineId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId) && isSignedIn() && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isVerified() && isValidId(postId)
+        && isValidCommunityPost(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().kudosCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(postId)
+        && isValidCommunityPost(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'updatedAt']))
+          ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['kudosCount', 'updatedAt'])
+            && incoming().kudosCount == existing().kudosCount + 1
+            && !exists(/databases/$(database)/documents/communityPosts/$(postId)/kudos/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/communityPosts/$(postId)/kudos/$(request.auth.uid)))
+          ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['kudosCount', 'updatedAt'])
+            && incoming().kudosCount == existing().kudosCount - 1
+            && exists(/databases/$(database)/documents/communityPosts/$(postId)/kudos/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/communityPosts/$(postId)/kudos/$(request.auth.uid)))
+        );
+      allow delete: if isVerified() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /kudos/{kudosUserId} {
+        allow get: if isValidId(postId) && isValidId(kudosUserId) && isOwner(kudosUserId);
+        allow list: if isValidId(postId) && isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isVerified() && isValidId(postId) && isValidId(kudosUserId)
+          && kudosUserId == request.auth.uid
+          && isValidKudos(incoming(), kudosUserId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/communityPosts/$(postId))
+          && getAfter(/databases/$(database)/documents/communityPosts/$(postId)).data.kudosCount == get(/databases/$(database)/documents/communityPosts/$(postId)).data.kudosCount + 1;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(postId) && isValidId(kudosUserId)
+          && kudosUserId == request.auth.uid
+          && exists(/databases/$(database)/documents/communityPosts/$(postId))
+          && getAfter(/databases/$(database)/documents/communityPosts/$(postId)).data.kudosCount == get(/databases/$(database)/documents/communityPosts/$(postId)).data.kudosCount - 1;
+      }
+    }
+  }
+}

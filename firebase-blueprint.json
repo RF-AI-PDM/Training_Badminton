@@ -1,0 +1,385 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personal badminton athlete profile, training targets, daily reminder schedule, wearable connection, and unlocked gamification badges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "playingLevel": {
+          "type": "string",
+          "enum": ["Pemula", "Menengah", "Kompetitif", "Atlet Klub"]
+        },
+        "monthlyTargetMinutes": {
+          "type": "number"
+        },
+        "weeklyTargetSessions": {
+          "type": "number"
+        },
+        "reminderEnabled": {
+          "type": "boolean"
+        },
+        "reminderTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "wearableProvider": {
+          "type": "string",
+          "enum": ["Tidak Terhubung", "Web Bluetooth HR", "Garmin Connect", "Apple Health", "Strava", "Fitbit"]
+        },
+        "wearableDeviceName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "lastWearableSyncAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "unlockedBadgeIds": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "playingLevel",
+        "monthlyTargetMinutes",
+        "weeklyTargetSessions",
+        "reminderEnabled",
+        "reminderTime",
+        "wearableProvider",
+        "wearableDeviceName",
+        "lastWearableSyncAt",
+        "unlockedBadgeIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrainingSession": {
+      "title": "TrainingSession",
+      "description": "Recorded badminton training session with duration, physical performance metrics, and wearable telemetry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Footwork",
+            "Kelincahan & Fisik",
+            "Drilling Pukulan",
+            "Sparring Match",
+            "Pendinginan & Mobilitas"
+          ]
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "setsCompleted": {
+          "type": "number"
+        },
+        "smashCount": {
+          "type": "number"
+        },
+        "footworkDrillsCompleted": {
+          "type": "number"
+        },
+        "caloriesBurned": {
+          "type": "number"
+        },
+        "avgHeartRate": {
+          "type": "number"
+        },
+        "maxHeartRate": {
+          "type": "number"
+        },
+        "smashSpeedKmh": {
+          "type": "number"
+        },
+        "footworkScore": {
+          "type": "number"
+        },
+        "rallyAccuracyPct": {
+          "type": "number"
+        },
+        "rpeIntensity": {
+          "type": "number"
+        },
+        "wearableSource": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "date",
+        "durationMinutes",
+        "setsCompleted",
+        "smashCount",
+        "footworkDrillsCompleted",
+        "caloriesBurned",
+        "avgHeartRate",
+        "maxHeartRate",
+        "smashSpeedKmh",
+        "footworkScore",
+        "rallyAccuracyPct",
+        "rpeIntensity",
+        "wearableSource",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoutineSchedule": {
+      "title": "RoutineSchedule",
+      "description": "Recurring daily and weekly badminton scheduling item with target sets and reminder offset.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "dayOfWeek": {
+          "type": "string",
+          "enum": ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "targetDurationMinutes": {
+          "type": "number"
+        },
+        "targetSets": {
+          "type": "number"
+        },
+        "reminderMinutesBefore": {
+          "type": "number"
+        },
+        "focusArea": {
+          "type": "string",
+          "enum": [
+            "Footwork",
+            "Kelincahan & Fisik",
+            "Drilling Pukulan",
+            "Sparring Match",
+            "Pendinginan & Mobilitas"
+          ]
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "lastCompletedDate": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "dayOfWeek",
+        "startTime",
+        "targetDurationMinutes",
+        "targetSets",
+        "reminderMinutesBefore",
+        "focusArea",
+        "isActive",
+        "lastCompletedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Shared badminton workout achievement card posted to the player community feed.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "authorAvatar": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "authorLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "sessionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "avgHeartRate": {
+          "type": "number"
+        },
+        "smashSpeedKmh": {
+          "type": "number"
+        },
+        "badgeEarned": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "kudosCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorAvatar",
+        "authorLevel",
+        "visibility",
+        "sessionTitle",
+        "caption",
+        "durationMinutes",
+        "avgHeartRate",
+        "smashSpeedKmh",
+        "badgeEarned",
+        "kudosCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityKudos": {
+      "title": "CommunityKudos",
+      "description": "Single player appreciation record for a community achievement post.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Athlete profile, goals, reminders, wearable sync settings, and unlocked badge IDs."
+    },
+    "/trainingSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TrainingSession" },
+      "description": "User-owned badminton training sessions and performance metrics."
+    },
+    "/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/RoutineSchedule" },
+      "description": "User-owned weekly recurring training schedule items."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Publicly visible workout achievement posts shared with fellow badminton players."
+    },
+    "/communityPosts/{postId}/kudos/{kudosUserId}": {
+      "schema": { "$ref": "#/entities/CommunityKudos" },
+      "description": "Kudos reaction marker tied atomically to post kudosCount."
+    }
+  }
+}
